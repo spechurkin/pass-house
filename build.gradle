@@ -1,0 +1,434 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.passhouse'
+version = '1.0.0'
+
+def rawAppVersion = (project.findProperty('appVersion') ?: project.version).toString().trim()
+def normalizedVersion = rawAppVersion.replaceFirst(/^v/, '').replaceFirst(/-.*$/, '')
+if (!normalizedVersion.isEmpty()) {
+    version = normalizedVersion
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+def osNameProp = System.getProperty('os.name').toLowerCase(Locale.ROOT)
+def osArchProp = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
+def isWindows = osNameProp.contains('win')
+def isMac = osNameProp.contains('mac')
+def isLinux = !isWindows && !isMac
+def packageOs = isWindows ? 'windows' : (isMac ? 'macos' : 'linux')
+def packageArch = (osArchProp.contains('aarch64') || osArchProp.contains('arm')) ? 'arm64' : 'x64'
+def exeExt = isWindows ? '.exe' : ''
+
+def toolchainHome = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile
+def jdkBundlesJavaFx = new File(toolchainHome, 'jmods/javafx.controls.jmod').isFile() || new File(toolchainHome, 'legal/javafx.controls').isDirectory()
+
+def resolveJavaFxSdkLib = {
+    def candidates = []
+    if (project.hasProperty('javafxSdk')) {
+        candidates << file(project.property('javafxSdk'))
+    }
+    def envFx = System.getenv('JAVAFX_HOME') ?: System.getenv('PATH_TO_FX')
+    if (envFx) {
+        candidates << file(envFx)
+    }
+    def jdksDir = file("${System.getProperty('user.home')}/.jdks")
+    if (jdksDir.isDirectory()) {
+        jdksDir.listFiles()
+                ?.findAll { it.isDirectory() && it.name.startsWith('javafx-sdk-25') }
+                ?.sort { a, b -> b.name <=> a.name }
+                ?.each { candidates << it }
+    }
+    for (File dir : candidates) {
+        def lib = dir.name == 'lib' ? dir : new File(dir, 'lib')
+        if (new File(lib, 'javafx.controls.jar').isFile()) {
+            return lib
+        }
+    }
+    return null
+}
+
+def resolveJavaFxJmods = {
+    def candidates = []
+    if (project.hasProperty('javafxJmods')) {
+        candidates << file(project.property('javafxJmods'))
+    }
+    def envJmods = System.getenv('JAVAFX_JMODS') ?: System.getenv('PATH_TO_FX_MODS')
+    if (envJmods) {
+        candidates << file(envJmods)
+    }
+    def jdksDir = file("${System.getProperty('user.home')}/.jdks")
+    if (jdksDir.isDirectory()) {
+        jdksDir.listFiles()
+                ?.findAll { it.isDirectory() && it.name.startsWith('javafx-jmods-25') }
+                ?.sort { a, b -> b.name <=> a.name }
+                ?.each { candidates << it }
+    }
+    for (File dir : candidates) {
+        if (new File(dir, 'javafx.controls.jmod').isFile()) {
+            return dir
+        }
+    }
+    return null
+}
+
+def javafxSdkLib = jdkBundlesJavaFx ? null : resolveJavaFxSdkLib()
+def javafxJmodsDir = jdkBundlesJavaFx ? null : resolveJavaFxJmods()
+def javafxModules = ['javafx.base', 'javafx.graphics', 'javafx.controls']
+def javaFxInRuntime = jdkBundlesJavaFx || javafxJmodsDir != null
+
+def detectOsClassifier = {
+    if (isWindows) return 'win'
+    if (isMac) return packageArch == 'arm64' ? 'mac-aarch64' : 'mac'
+    return packageArch == 'arm64' ? 'linux-aarch64' : 'linux'
+}
+
+dependencies {
+    if (!jdkBundlesJavaFx) {
+        if (javafxSdkLib != null) {
+            implementation fileTree(dir: javafxSdkLib, include: ['*.jar'])
+        } else {
+            def fxVersion = '25'
+            def classifier = detectOsClassifier()
+            implementation "org.openjfx:javafx-base:${fxVersion}:${classifier}"
+            implementation "org.openjfx:javafx-graphics:${fxVersion}:${classifier}"
+            implementation "org.openjfx:javafx-controls:${fxVersion}:${classifier}"
+        }
+    }
+
+    testImplementation platform('org.junit:junit-bom:5.12.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+def javaFxJvmArgs = {
+    if (javafxSdkLib != null) {
+        return ['--module-path', javafxSdkLib.absolutePath,
+                '--add-modules', javafxModules.join(','),
+                '--enable-native-access=javafx.graphics,javafx.base,ALL-UNNAMED']
+    }
+    return ['--enable-native-access=javafx.graphics,javafx.base,ALL-UNNAMED']
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = group + '.MainApp'
+    applicationDefaultJvmArgs = javaFxJvmArgs()
+}
+
+tasks.named('run', JavaExec) {
+    jvmArgs = javaFxJvmArgs()
+    if (javafxSdkLib != null) {
+        def binDir = new File(javafxSdkLib.parentFile, 'bin')
+        if (binDir.isDirectory()) {
+            def currentPath = System.getenv('PATH') ?: ''
+            environment 'PATH', "${binDir.absolutePath}${File.pathSeparator}${currentPath}"
+        }
+    }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    jvmArgs = javaFxJvmArgs()
+}
+
+// --- jlink + jpackage cross-platform packaging ---
+
+def appDisplayName = 'PassHouse'
+def appPackageName = 'pass-house'
+def appVendor = 'PassHouse'
+def appDescription = 'Local encrypted password vault'
+def appMacBundleId = group
+def appWinUpgradeUuid = '8e4b6f2a-9c3d-4e7b-a51f-2d6c8b4e1a90'
+// macOS CFBundleVersion rejects major version 0; preserve real version in archive names.
+def jpackageAppVersion = (isMac && version.toString().startsWith('0.')) ? version.toString().replaceFirst(/^0\./, '1.') : version.toString()
+
+def jpackageRootDir = layout.buildDirectory.dir('jpackage').get().asFile
+def jpackageInputDir = new File(jpackageRootDir, 'input')
+def jpackageRuntimeDir = new File(jpackageRootDir, 'runtime')
+def jpackageAppImageRoot = new File(jpackageRootDir, 'app-image')
+def jpackageStageRoot = new File(jpackageRootDir, 'stage')
+def jpackageDistDir = new File(jpackageRootDir, 'dist')
+def builtAppImageDir = new File(jpackageAppImageRoot, isMac ? "${appDisplayName}.app" : appDisplayName)
+
+def jlinkBin = new File(toolchainHome, "bin/jlink${exeExt}")
+def jpackageBin = new File(toolchainHome, "bin/jpackage${exeExt}")
+
+def runtimeModules = ['java.base',
+                      'java.desktop',
+                      'java.logging',
+                      'java.net.http',
+                      'java.xml',
+                      'jdk.crypto.ec',
+                      'jdk.jfr',
+                      'jdk.localedata',
+                      'jdk.unsupported']
+if (javaFxInRuntime) {
+    runtimeModules += javafxModules
+}
+
+def resolveAppIcon = {
+    def iconExt = isWindows ? 'ico' : (isMac ? 'icns' : 'png')
+    def iconFile = file("packaging/icon.${iconExt}")
+    return iconFile.isFile() ? iconFile : null
+}
+
+def prepareJpackageInput = tasks.register('prepareJpackageInput', Sync) {
+    group = 'distribution'
+    description = 'Stages application JAR and runtime dependencies for jpackage.'
+    dependsOn tasks.named('jar')
+
+    into jpackageInputDir
+    from(tasks.named('jar'))
+    from({
+        configurations.runtimeClasspath.filter { File f -> !f.name.startsWith('javafx') && !f.name.startsWith('jfx') && !f.name.startsWith('jdk.jsobject')
+        }
+    })
+
+    if (!javaFxInRuntime) {
+        into('fx-mods') {
+            if (javafxSdkLib != null) {
+                from(javafxSdkLib) {
+                    include 'javafx.base.jar', 'javafx.graphics.jar', 'javafx.controls.jar'
+                }
+            } else {
+                from({
+                    configurations.runtimeClasspath.filter { File f -> f.name.startsWith('javafx-') }
+                })
+            }
+        }
+    }
+}
+
+def createRuntimeImage = tasks.register('createRuntimeImage', Exec) {
+    group = 'distribution'
+    description = 'Builds a minimal Java 25 runtime image via jlink.'
+
+    inputs.property('modules', runtimeModules.join(','))
+    inputs.property('toolchain', toolchainHome.absolutePath)
+    outputs.dir(jpackageRuntimeDir)
+
+    doFirst {
+        jpackageRuntimeDir.deleteDir()
+        jpackageRootDir.mkdirs()
+
+        def cmd = [jlinkBin.absolutePath,
+                   '--add-modules', runtimeModules.join(','),
+                   '--strip-debug',
+                   '--no-header-files',
+                   '--no-man-pages',
+                   '--strip-native-commands',
+                   '--compress', 'zip-6',
+                   '--output', jpackageRuntimeDir.absolutePath]
+        if (!jdkBundlesJavaFx && javafxJmodsDir != null) {
+            cmd += ['--module-path',
+                    [new File(toolchainHome, 'jmods').absolutePath, javafxJmodsDir.absolutePath].join(File.pathSeparator)]
+        }
+        commandLine cmd
+    }
+
+    doLast {
+        // When packaging with a standalone JavaFX SDK (no JMODs), bundle its native libs into the runtime image.
+        if (!javaFxInRuntime && javafxSdkLib != null) {
+            def nativeSrcDir = isWindows ? new File(javafxSdkLib.parentFile, 'bin') : javafxSdkLib
+            def nativeDstDir = new File(jpackageRuntimeDir, isWindows ? 'bin' : 'lib')
+            def nativeExt = isWindows ? '.dll' : (isMac ? '.dylib' : '.so')
+            if (nativeSrcDir.isDirectory()) {
+                nativeDstDir.mkdirs()
+                nativeSrcDir.listFiles()?.each { File f ->
+                    if (f.isFile() && f.name.toLowerCase(Locale.ROOT).endsWith(nativeExt)) {
+                        def dstFile = new File(nativeDstDir, f.name)
+                        if (!dstFile.exists()) {
+                            Files.copy(f.toPath(), dstFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+def jpackageAppImage = tasks.register('jpackageAppImage', Exec) {
+    group = 'distribution'
+    description = 'Creates a standalone native application image for the current OS via jpackage.'
+    dependsOn prepareJpackageInput, createRuntimeImage
+
+    inputs.dir(jpackageInputDir)
+    inputs.dir(jpackageRuntimeDir)
+    inputs.property('appVersion', jpackageAppVersion)
+    def appImageIcon = resolveAppIcon()
+    if (appImageIcon != null) {
+        inputs.file(appImageIcon)
+    }
+    outputs.dir(jpackageAppImageRoot)
+
+    doFirst {
+        jpackageAppImageRoot.deleteDir()
+        jpackageAppImageRoot.mkdirs()
+
+        def cmd = [jpackageBin.absolutePath,
+                   '--type', 'app-image',
+                   '--name', appDisplayName,
+                   '--app-version', jpackageAppVersion,
+                   '--vendor', appVendor,
+                   '--description', appDescription,
+                   '--input', jpackageInputDir.absolutePath,
+                   '--main-jar', tasks.named('jar').get().archiveFileName.get(),
+                   '--main-class', application.mainClass.get(),
+                   '--runtime-image', jpackageRuntimeDir.absolutePath,
+                   '--dest', jpackageAppImageRoot.absolutePath,
+                   '--java-options', '--enable-native-access=javafx.graphics,javafx.base,ALL-UNNAMED']
+        if (!javaFxInRuntime) {
+            cmd += ['--java-options', '--module-path',
+                    '--java-options', '$APPDIR/fx-mods',
+                    '--java-options', '--add-modules',
+                    '--java-options', javafxModules.join(',')]
+        }
+        if (isMac) {
+            cmd += ['--mac-package-identifier', appMacBundleId,
+                    '--mac-package-name', appDisplayName]
+        }
+        def notices = file('THIRD_PARTY_NOTICES.md')
+        if (notices.isFile()) {
+            cmd += ['--app-content', notices.absolutePath]
+        }
+        def iconFile = resolveAppIcon()
+        if (iconFile != null) {
+            cmd += ['--icon', iconFile.absolutePath]
+        }
+        commandLine cmd
+    }
+}
+
+if (isWindows) {
+    tasks.register('packagePortable', Zip) {
+        group = 'distribution'
+        description = 'Packages the native app-image into a portable ZIP archive.'
+        dependsOn jpackageAppImage
+
+        from(jpackageAppImageRoot)
+        destinationDirectory = jpackageDistDir
+        archiveFileName = "${appPackageName}-${version}-${packageOs}-${packageArch}-portable.zip"
+    }
+} else {
+    tasks.register('packagePortable', Exec) {
+        group = 'distribution'
+        description = 'Packages the native app-image into a portable tar.gz archive (preserving symlinks/permissions).'
+        dependsOn jpackageAppImage
+
+        def outFile = new File(jpackageDistDir, "${appPackageName}-${version}-${packageOs}-${packageArch}-portable.tar.gz")
+        inputs.dir(jpackageAppImageRoot)
+        outputs.file(outFile)
+
+        doFirst {
+            jpackageDistDir.mkdirs()
+            commandLine 'tar', '-czf', outFile.absolutePath, '-C', jpackageAppImageRoot.absolutePath, builtAppImageDir.name
+        }
+    }
+}
+
+def registerInstallerTask = { String taskName, String type, String requiredOs, String desc, List<String> extraArgs ->
+    tasks.register(taskName, Exec) {
+        group = 'distribution'
+        description = desc
+        dependsOn jpackageAppImage
+
+        def stageDir = new File(jpackageStageRoot, type)
+        def targetFile = new File(jpackageDistDir, "${appPackageName}-${version}-${packageOs}-${packageArch}.${type}")
+
+        inputs.dir(jpackageAppImageRoot)
+        inputs.property('appVersion', jpackageAppVersion)
+        def installerIcon = resolveAppIcon()
+        if (installerIcon != null) {
+            inputs.file(installerIcon)
+        }
+        outputs.file(targetFile)
+
+        doFirst {
+            if (packageOs != requiredOs) {
+                throw new GradleException("Task '${taskName}' can only run on ${requiredOs} (current OS: ${packageOs}).")
+            }
+            stageDir.deleteDir()
+            stageDir.mkdirs()
+            jpackageDistDir.mkdirs()
+
+            def cmd = [jpackageBin.absolutePath,
+                       '--type', type,
+                       '--app-image', builtAppImageDir.absolutePath,
+                       '--name', appDisplayName,
+                       '--app-version', jpackageAppVersion,
+                       '--vendor', appVendor,
+                       '--description', appDescription,
+                       '--dest', stageDir.absolutePath]
+            def iconFile = resolveAppIcon()
+            if (iconFile != null) {
+                cmd += ['--icon', iconFile.absolutePath]
+            }
+            cmd += extraArgs
+            commandLine cmd
+        }
+
+        doLast {
+            def produced = stageDir.listFiles()?.find { File f -> f.isFile() && f.name.endsWith(".${type}") }
+            if (produced == null) {
+                throw new GradleException("jpackage did not produce a .${type} artifact in ${stageDir}")
+            }
+            Files.move(produced.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+def winInstallerArgs = ['--win-dir-chooser',
+                        '--win-menu',
+                        '--win-menu-group', appDisplayName,
+                        '--win-shortcut',
+                        '--win-per-user-install',
+                        '--win-upgrade-uuid', appWinUpgradeUuid]
+
+def linuxCommonArgs = ['--linux-package-name', appPackageName,
+                       '--linux-shortcut',
+                       '--linux-menu-group', 'Utility',
+                       '--linux-app-category', 'Utility']
+
+registerInstallerTask('jpackageExe', 'exe', 'windows', 'Builds Windows .exe installer via jpackage.', winInstallerArgs)
+registerInstallerTask('jpackageMsi', 'msi', 'windows', 'Builds Windows .msi installer via jpackage.', winInstallerArgs)
+registerInstallerTask('jpackageDmg', 'dmg', 'macos', 'Builds macOS .dmg disk image via jpackage.', [])
+registerInstallerTask('jpackagePkg', 'pkg', 'macos', 'Builds macOS .pkg installer via jpackage.', [])
+registerInstallerTask('jpackageDeb', 'deb', 'linux', 'Builds Linux .deb package via jpackage.',
+        linuxCommonArgs + ['--linux-deb-maintainer', 'PassHouse Maintainers'])
+registerInstallerTask('jpackageRpm', 'rpm', 'linux', 'Builds Linux .rpm package via jpackage.',
+        linuxCommonArgs + ['--linux-rpm-license-type', 'MIT'])
+
+tasks.register('jpackageAll') {
+    group = 'distribution'
+    description = 'Builds all native jpackage distributions supported on the current OS.'
+    if (isWindows) {
+        if (packageArch == 'arm64') {
+            // JDK 25 jpackage lacks native Windows ARM64 MSI generation (JDK-8361207); ship native portable app-image.
+            dependsOn 'packagePortable'
+        } else {
+            dependsOn 'jpackageMsi', 'jpackageExe', 'packagePortable'
+        }
+    } else if (isMac) {
+        dependsOn 'jpackageDmg', 'jpackagePkg'
+    } else {
+        dependsOn 'jpackageDeb', 'jpackageRpm', 'packagePortable'
+    }
+}
