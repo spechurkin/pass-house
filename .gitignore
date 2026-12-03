@@ -1,0 +1,34 @@
+# Build & Gradle
+.gradle/
+build/
+out/
+target/
+*.class
+hs_err_pid*.log
+replay_pid*.log
+
+# IDEs & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.openidea/
+.kore/
+.vscode/
+.settings/
+.classpath
+.project
+
+# AI & Local Tooling
+.agents/
+graphify-out/
+
+# Local App Data & Secrets
+*.phdb
+.env
+.env.local
+
+# OS Metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
