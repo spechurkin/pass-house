@@ -29,7 +29,6 @@ def osNameProp = System.getProperty('os.name').toLowerCase(Locale.ROOT)
 def osArchProp = System.getProperty('os.arch').toLowerCase(Locale.ROOT)
 def isWindows = osNameProp.contains('win')
 def isMac = osNameProp.contains('mac')
-def isLinux = !isWindows && !isMac
 def packageOs = isWindows ? 'windows' : (isMac ? 'macos' : 'linux')
 def packageArch = (osArchProp.contains('aarch64') || osArchProp.contains('arm')) ? 'arm64' : 'x64'
 def exeExt = isWindows ? '.exe' : ''
@@ -277,6 +276,10 @@ def jpackageAppImage = tasks.register('jpackageAppImage', Exec) {
     if (appImageIcon != null) {
         inputs.file(appImageIcon)
     }
+    def noticesFile = file('THIRD_PARTY_NOTICES.md')
+    if (noticesFile.isFile()) {
+        inputs.file(noticesFile)
+    }
     outputs.dir(jpackageAppImageRoot)
 
     doFirst {
@@ -305,9 +308,17 @@ def jpackageAppImage = tasks.register('jpackageAppImage', Exec) {
             cmd += ['--mac-package-identifier', appMacBundleId,
                     '--mac-package-name', appDisplayName]
         }
-        def notices = file('THIRD_PARTY_NOTICES.md')
-        if (notices.isFile()) {
-            cmd += ['--app-content', notices.absolutePath]
+        if (noticesFile.isFile()) {
+            if (isMac) {
+                // macOS codesign rejects loose files in .app/Contents/; stage under Resources/ so jpackage merges into Contents/Resources/.
+                def macResourcesStage = new File(jpackageRootDir, 'app-content/Resources')
+                macResourcesStage.deleteDir()
+                macResourcesStage.mkdirs()
+                Files.copy(noticesFile.toPath(), new File(macResourcesStage, noticesFile.name).toPath(), StandardCopyOption.REPLACE_EXISTING)
+                cmd += ['--app-content', macResourcesStage.absolutePath]
+            } else {
+                cmd += ['--app-content', noticesFile.absolutePath]
+            }
         }
         def iconFile = resolveAppIcon()
         if (iconFile != null) {
