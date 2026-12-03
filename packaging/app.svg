@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+    <defs>
+        <clipPath id="clip-outer">
+            <circle cx="256" cy="256" r="256"/>
+        </clipPath>
+        <linearGradient id="linear-gradient-1" x1="60" y1="60" x2="60" y2="452" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#68a4df"/>
+            <stop offset="0.5" stop-color="#3574b8"/>
+            <stop offset="1" stop-color="#1e4d8c"/>
+        </linearGradient>
+        <filter id="filter-2" filterUnits="userSpaceOnUse" x="87.6" y="97" width="336.8" height="289"
+                color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="6"/>
+            <feOffset dx="0" dy="6" result="shadow"/>
+            <feFlood flood-color="#0f172a" flood-opacity="0.18"/>
+            <feComposite in2="shadow" operator="in" result="paint"/>
+            <feMerge>
+                <feMergeNode in="paint"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+        <linearGradient id="linear-gradient-2" x1="304" y1="139" x2="304" y2="179.844" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#5ac179"/>
+            <stop offset="0.5" stop-color="#349e57"/>
+            <stop offset="1" stop-color="#1d753b"/>
+        </linearGradient>
+        <linearGradient id="linear-gradient-3" x1="121.6" y1="131" x2="121.6" y2="352" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#5ac179"/>
+            <stop offset="0.5" stop-color="#349e57"/>
+            <stop offset="1" stop-color="#1d753b"/>
+        </linearGradient>
+        <clipPath id="clip-path-1">
+            <path d="M170.4 220.8 L321.6 220.8 L321.6 383.2 L170.4 383.2 Z"/>
+        </clipPath>
+        <filter id="filter-3" filterUnits="userSpaceOnUse" x="186" y="228.612" width="140" height="157.388"
+                color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="6"/>
+            <feOffset dx="0" dy="6" result="shadow"/>
+            <feFlood flood-color="#0f172a" flood-opacity="0.18"/>
+            <feComposite in2="shadow" operator="in" result="paint"/>
+            <feMerge>
+                <feMergeNode in="paint"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+        <linearGradient id="linear-gradient-4" x1="231.858" y1="260.689" x2="223.669" y2="260.689"
+                        gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ee5253"/>
+            <stop offset="0.6" stop-color="#d63031"/>
+            <stop offset="1" stop-color="#a81e1e"/>
+        </linearGradient>
+        <linearGradient id="linear-gradient-5" x1="288.331" y1="260.689" x2="280.142" y2="260.689"
+                        gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ee5253"/>
+            <stop offset="0.6" stop-color="#d63031"/>
+            <stop offset="1" stop-color="#a81e1e"/>
+        </linearGradient>
+        <linearGradient id="linear-gradient-6" x1="212" y1="344" x2="212" y2="360" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ee5253"/>
+            <stop offset="0.6" stop-color="#d63031"/>
+            <stop offset="1" stop-color="#a81e1e"/>
+        </linearGradient>
+        <linearGradient id="linear-gradient-7" x1="217.548" y1="254.612" x2="217.548" y2="264.854"
+                        gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ee5253"/>
+            <stop offset="0.6" stop-color="#d63031"/>
+            <stop offset="1" stop-color="#a81e1e"/>
+        </linearGradient>
+        <clipPath id="clip-path-2">
+            <path d="M146.535 45.237 L409.579 308.281 L300.331 417.529 L37.287 154.485 Z"/>
+        </clipPath>
+        <filter id="filter-4" filterUnits="userSpaceOnUse" x="91.89" y="94.89" width="259.28" height="271.301"
+                color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="7"/>
+            <feOffset dx="-4.95" dy="7.778" result="shadow"/>
+            <feFlood flood-color="#1e293b" flood-opacity="0.28"/>
+            <feComposite in2="shadow" operator="in" result="paint"/>
+            <feMerge>
+                <feMergeNode in="paint"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+        <linearGradient id="linear-gradient-8" x1="208.938" y1="189.31" x2="160.986" y2="310.479"
+                        gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#fce373"/>
+            <stop offset="0.45" stop-color="#f6c344"/>
+            <stop offset="1" stop-color="#d8981e"/>
+        </linearGradient>
+        <linearGradient id="linear-gradient-9" x1="172.168" y1="107.286" x2="172.168" y2="243.05"
+                        gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#fce373"/>
+            <stop offset="0.45" stop-color="#f6c344"/>
+            <stop offset="1" stop-color="#d8981e"/>
+        </linearGradient>
+    </defs>
+    <title>app.svg</title>
+    <g id="Layer_1" data-name="Layer 1" clip-path="url(#clip-outer)">
+        <g transform="translate(-53.13207547169811 -53.13207547169811) scale(1.2075471698113207)">
+            <g>
+                <g>
+                    <circle cx="256" cy="256" r="196" fill="none" stroke="url(#linear-gradient-1)" stroke-width="32"/>
+                    <circle cx="256" cy="256" r="211" fill="none" stroke="#93c5fd" stroke-width="1.5" opacity="0.6"/>
+                    <circle cx="256" cy="256" r="181" fill="none" stroke="#1e3a8a" stroke-width="2" opacity="0.35"/>
+                </g>
+            </g>
+            <g filter="url(#filter-2)">
+                <g>
+                    <path d="M304 165.056 L304 143.929 C304 141.113 307.089 139 311.208 139 L325.623 139 C329.741 139 332.83 141.113 332.83 143.929 L332.83 179.844"
+                          fill="none" stroke="url(#linear-gradient-2)" stroke-width="14" stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                    <path d="M218 352 L172 352 C165 352 160 347 160 340 L160 232 L142 246 C136 250 128 249 124 243 C120 237 121 229 127 225 L248 134 C253 130 259 130 264 134 L385 225 C391 229 392 237 388 243 C384 249 376 250 370 246 L352 232 L352 340 C352 347 347 352 340 352 L294 352"
+                          fill="none" stroke="url(#linear-gradient-3)" stroke-width="16" stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                </g>
+            </g>
+            <g clip-path="url(#clip-path-1)">
+                <g filter="url(#filter-3)">
+                    <g>
+                        <line x1="228" y1="330" x2="284" y2="330" fill="#000000"/>
+                        <path d="M231.858 266.689 L231.858 342.689 C231.858 346.003 230.483 348.689 228.787 348.689 L226.74 348.689 C225.044 348.689 223.669 346.003 223.669 342.689 L223.669 266.689 C223.669 263.375 225.044 260.689 226.74 260.689 L228.787 260.689 C230.483 260.689 231.858 263.375 231.858 266.689 Z"
+                              fill="url(#linear-gradient-4)"/>
+                        <path d="M288.331 266.689 L288.331 342.689 C288.331 346.003 286.956 348.689 285.26 348.689 L283.213 348.689 C281.517 348.689 280.142 346.003 280.142 342.689 L280.142 266.689 C280.142 263.375 281.517 260.689 283.213 260.689 L285.26 260.689 C286.956 260.689 288.331 263.375 288.331 266.689 Z"
+                              fill="url(#linear-gradient-5)"/>
+                        <path d="M218 344 L294 344 C297.314 344 300 346.686 300 350 L300 354 C300 357.314 297.314 360 294 360 L218 360 C214.686 360 212 357.314 212 354 L212 350 C212 346.686 214.686 344 218 344 Z"
+                              fill="url(#linear-gradient-6)"/>
+                        <path d="M222.792 254.612 L289.208 254.612 C292.105 254.612 294.452 256.332 294.452 258.453 L294.452 261.013 C294.452 263.135 292.105 264.854 289.208 264.854 L222.792 264.854 C219.895 264.854 217.548 263.135 217.548 261.013 L217.548 258.453 C217.548 256.332 219.895 254.612 222.792 254.612 Z"
+                              fill="url(#linear-gradient-7)"/>
+                    </g>
+                </g>
+            </g>
+            <g clip-path="url(#clip-path-2)">
+                <g filter="url(#filter-4)">
+                    <g>
+                        <path d="M208.938 189.31 L313.589 293.962 C320.66 301.033 320.66 309.518 313.589 316.589 C306.518 323.66 298.033 323.66 290.962 316.589 L285.305 310.932 L265.506 330.731 C261.263 334.974 254.192 334.974 249.95 330.731 C245.707 326.489 245.707 319.418 249.95 315.175 L269.749 295.376 L258.435 284.062 L242.879 299.619 C238.636 303.861 231.565 303.861 227.322 299.619 C223.08 295.376 223.08 288.305 227.322 284.062 L242.879 268.506 L186.31 211.938 Z"
+                              fill="url(#linear-gradient-8)" stroke="#c88719" stroke-width="3" stroke-linejoin="round"/>
+                        <path d="M206.109 141.227 C187.364 122.482 156.972 122.482 138.227 141.227 C119.482 159.972 119.482 190.364 138.227 209.109 C156.972 227.854 187.364 227.854 206.109 209.109 C224.854 190.364 224.854 159.972 206.109 141.227 Z M184.896 162.44 C191.925 169.47 191.925 180.866 184.896 187.896 C177.866 194.925 166.47 194.925 159.44 187.896 C152.411 180.866 152.411 169.47 159.44 162.44 C166.47 155.411 177.866 155.411 184.896 162.44 Z"
+                              fill="url(#linear-gradient-9)" fill-rule="evenodd" stroke="#c88719" stroke-width="3"/>
+                        <path d="M169.34 138.398 C179.143 136.983 189.096 139.668 196.856 145.823 C204.616 151.977 209.498 161.058 210.352 170.925"
+                              fill="none" stroke="#fef9c3" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+                        <line x1="213.18" y1="204.866" x2="306.518" y2="298.205" fill="#000000" stroke="#fef9c3"
+                              stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+                    </g>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>
