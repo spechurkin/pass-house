@@ -11,6 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.validate.outputs.version }}
     steps:
@@ -69,10 +70,11 @@ jobs:
 
   package:
     needs: verify
+    timeout-minutes: 30
     permissions:
       contents: read
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - name: windows-x64
@@ -97,6 +99,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Liberica JDK 25 (Full + JavaFX)
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -120,16 +124,20 @@ jobs:
       - name: Build native packages (Unix)
         if: runner.os != 'Windows'
         shell: bash
+        env:
+          APP_VERSION: ${{ needs.verify.outputs.version }}
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew jpackageAll -PappVersion="${{ needs.verify.outputs.version }}" --no-daemon
+          ./gradlew jpackageAll -PappVersion="${APP_VERSION}" --no-daemon
 
       - name: Build native packages (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          APP_VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          .\gradlew.bat jpackageAll "-PappVersion=${{ needs.verify.outputs.version }}" --no-daemon
+          .\gradlew.bat jpackageAll "-PappVersion=$env:APP_VERSION" --no-daemon
 
       - name: Upload packaged artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -141,6 +149,7 @@ jobs:
   release:
     needs: [ verify, package ]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -158,10 +167,10 @@ jobs:
         run: |
           set -euo pipefail
           cd release-assets
-          sha256sum * > SHA256SUMS.txt
-          gh release create "${GITHUB_REF_NAME}" \
+          sha256sum -- * > SHA256SUMS.txt
+          gh release create \
             --repo "${GITHUB_REPOSITORY}" \
             --verify-tag \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes \
-            *
+            -- "${GITHUB_REF_NAME}" *
