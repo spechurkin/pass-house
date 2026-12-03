@@ -88,7 +88,7 @@ final class GroupIconStoreTest {
         try {
             int port = server.getAddress().getPort();
             GroupIconStore store = new GroupIconStore(tempDir, HttpClient.newHttpClient(), false);
-            String ref = store.downloadFromUrl("http://127.0.0.1:" + port + "/app.svg");
+            String ref = store.downloadFromUrl("http://127.0.0.1:" + port + "/icon.svg");
             assertTrue(ref.startsWith(GroupIconStore.CUSTOM_PREFIX));
             assertTrue(ref.endsWith(".svg"));
             assertTrue(store.resolveLocalIcon(ref).isPresent());

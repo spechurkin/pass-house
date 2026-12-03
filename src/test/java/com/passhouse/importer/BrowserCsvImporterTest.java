@@ -1,7 +1,10 @@
 package com.passhouse.importer;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -13,8 +16,16 @@ final class BrowserCsvImporterTest {
     private final BrowserCsvImporter importer = new BrowserCsvImporter();
 
     @Test
-    void importsProjectSampleDoubleQuotedFirefoxCsv() throws Exception {
-        Path sample = Path.of("samples", "пароли — копия.csv");
+    void importsDoubleQuotedFirefoxCsvFile(@TempDir Path tempDir) throws Exception {
+        String doubleQuotedCsv = """
+                ""\"url"",""username"",""password"",""httpRealm"",""formActionOrigin"",""guid""\"
+                ""\"http://192.168.1.6:50080"",""admin"",""Pass#1234"",""Windows Device Portal"",""\"",""{guid-1}""\"
+                ""\"http://localhost:8080"",""devuser"",""qwerty"",""\"",""http://localhost:8080"",""{guid-2}""\"
+                ""\"http://192.168.1.2"",""\"",""jXB%@nEJ"",""\"",""http://192.168.1.2"",""{guid-3}""\"
+                """;
+        Path sample = tempDir.resolve("firefox-double-quoted.csv");
+        Files.writeString(sample, doubleQuotedCsv, StandardCharsets.UTF_8);
+
         CsvImportResult result = importer.importFile(sample);
 
         assertEquals(0, result.skippedRows());
@@ -23,13 +34,13 @@ final class BrowserCsvImporterTest {
         CsvImportResult.ImportedRecord first = result.records().get(0);
         assertEquals("192.168.1.6", first.domain());
         assertEquals("http://192.168.1.6:50080", first.url());
-        assertEquals("HOLO", first.username());
-        assertEquals("huypizdaMALAFIYA", first.password());
+        assertEquals("admin", first.username());
+        assertEquals("Pass#1234", first.password());
         assertEquals("Windows Device Portal", first.note());
 
         CsvImportResult.ImportedRecord second = result.records().get(1);
         assertEquals("localhost", second.domain());
-        assertEquals("pechurkin", second.username());
+        assertEquals("devuser", second.username());
         assertEquals("qwerty", second.password());
 
         CsvImportResult.ImportedRecord third = result.records().get(2);
